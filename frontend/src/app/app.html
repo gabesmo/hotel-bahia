@@ -1,0 +1,32 @@
+<header class="topbar">
+  <a class="brand" routerLink="/">Hotel <strong>Bahía</strong></a>
+  <nav aria-label="Principal">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Habitaciones</a>
+    @if (auth.isStaff()) {
+      <a routerLink="/inventario" routerLinkActive="active">Inventario</a>
+    }
+  </nav>
+  <div class="session">
+    @if (auth.user(); as user) {
+      <span class="muted">{{ user.name }} · {{ roleLabel[user.role] }}</span>
+      <button type="button" class="btn btn--sm" (click)="auth.logout()">Salir</button>
+    } @else {
+      <a class="btn btn--sm btn--primary" routerLink="/login">Ingresar</a>
+    }
+  </div>
+</header>
+
+<main class="container">
+  <router-outlet />
+</main>
+
+<footer class="footer" data-testid="version-footer">
+  <span>Frontend v{{ config.info().version }} · {{ short(config.info().commit) }}</span>
+  <span>
+    @if (apiVersion(); as api) {
+      API v{{ api.version }} · {{ short(api.commit) }}
+    } @else {
+      API no disponible
+    }
+  </span>
+</footer>
