@@ -1,0 +1,29 @@
+# Dependencias y builds
+node_modules/
+dist/
+coverage/
+.angular/
+*.tsbuildinfo
+
+# Secretos: nunca se suben (usar .env.example como plantilla)
+.env
+.env.*
+!.env.example
+
+# Artefactos de release
+*.zip
+SHA256SUMS.txt
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+
+# Configuración local de Claude Code
+.claude/settings.local.json
+
+# PostgreSQL local de desarrollo (npm run db:dev)
+.pgdata/
