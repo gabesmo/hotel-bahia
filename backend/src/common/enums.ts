@@ -1,0 +1,12 @@
+export enum Role {
+  GUEST = 'GUEST',
+  RECEPTIONIST = 'RECEPTIONIST',
+  ADMIN = 'ADMIN',
+}
+
+export enum RoomStatus {
+  AVAILABLE = 'AVAILABLE',
+  OCCUPIED = 'OCCUPIED',
+  CLEANING = 'CLEANING',
+  MAINTENANCE = 'MAINTENANCE',
+}
