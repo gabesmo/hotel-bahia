@@ -55,6 +55,14 @@ jobs:
           npm ci
           npm run build
 
+      - name: Escribir build-info.json del frontend
+        run: |
+          F=frontend/dist/frontend/browser/build-info.json
+          if [ ! -f "$F" ]; then echo '{}' > "$F"; fi
+          jq --arg v "${GITHUB_REF_NAME#v}" --arg c "$GITHUB_SHA" '.version=$v | .commit=$c' "$F" > "$F.tmp"
+          mv "$F.tmp" "$F"
+          cat "$F"
+
       - name: Empaquetar
         run: |
           mkdir -p release
