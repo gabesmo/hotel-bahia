@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      NG_CLI_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Verificar que la etiqueta coincide con package.json
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          for app in backend frontend; do
+            V=$(jq -r .version "$app/package.json")
+            if [ "$V" != "$VERSION" ]; then
+              echo "::error::La etiqueta es $GITHUB_REF_NAME pero $app/package.json dice $V"
+              exit 1
+            fi
+          done
+
+      - name: Extraer notas del CHANGELOG
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v v="$VERSION" '/^## \[/ { if (found) exit; if (index($0, "[" v "]")) { found=1; next } } found' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "::error::No hay una sección [$VERSION] en CHANGELOG.md"
+            exit 1
+          fi
+
+      - name: Build del backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build del frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Empaquetar
+        run: |
+          mkdir -p release
+          (cd backend && zip -r "$GITHUB_WORKSPACE/release/hotel-bahia-backend-$GITHUB_REF_NAME.zip" dist package.json package-lock.json)
+          (cd frontend/dist/frontend/browser && zip -r "$GITHUB_WORKSPACE/release/hotel-bahia-frontend-$GITHUB_REF_NAME.zip" .)
+          (cd release && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Crear la release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: |
+            release/*.zip
+            release/SHA256SUMS.txt
