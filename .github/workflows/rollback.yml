@@ -1,0 +1,128 @@
+name: Rollback
+
+# Rollback (R5): vuelve a desplegar una imagen anterior en la EC2 y repite el
+# smoke test. Se ejecuta a mano desde Actions > Rollback > Run workflow, o con:
+#   gh workflow run rollback.yml -f image_tag=0.1.0-ab12cd3
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Etiqueta de la imagen a desplegar (p. ej. 0.1.0-ab12cd3)'
+        required: true
+        type: string
+
+# Comparte el grupo con el CD para que nunca se desplieguen dos cosas a la vez.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/gabesmo/hotel-bahia-api
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      packages: read
+    env:
+      IMAGE_TAG: ${{ inputs.image_tag }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN || vars.AWS_ROLE_ARN }}
+      EC2_INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID || vars.EC2_INSTANCE_ID }}
+      API_PUBLIC_URL: ${{ vars.API_PUBLIC_URL || secrets.API_PUBLIC_URL }}
+      WEB_PUBLIC_URL: ${{ vars.WEB_PUBLIC_URL || secrets.WEB_PUBLIC_URL }}
+    steps:
+      - name: Validar la etiqueta
+        run: |
+          if ! [[ "$IMAGE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{7}$ ]]; then
+            echo "::error::Etiqueta inválida: '$IMAGE_TAG'. Formato esperado: 0.1.0-ab12cd3"
+            exit 1
+          fi
+
+      - name: Verificar que no falte configuración
+        run: |
+          missing=0
+          for name in AWS_ROLE_ARN EC2_INSTANCE_ID API_PUBLIC_URL WEB_PUBLIC_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta el secreto o variable $name (Settings > Secrets and variables > Actions)"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verificar que la imagen existe en GHCR
+        run: |
+          if ! docker manifest inspect "$IMAGE:$IMAGE_TAG" > /dev/null; then
+            echo "::error::No existe $IMAGE:$IMAGE_TAG en GHCR"
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Mismo paso de deploy que el CD (M4): /opt/hotel/deploy.sh <image_tag>
+      - name: Desplegar la imagen en la EC2 (SSM)
+        run: |
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "rollback $IMAGE_TAG" \
+            --parameters "{\"commands\":[\"/opt/hotel/deploy.sh $IMAGE_TAG\"]}" \
+            --query Command.CommandId --output text)
+          echo "Comando SSM: $CMD_ID"
+
+          STATUS=Pending
+          for i in $(seq 1 60); do
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Success|Failed|Cancelled|TimedOut) break ;; esac
+            sleep 5
+          done
+
+          echo "Estado: $STATUS"
+          echo "--- salida ---"
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID" \
+            --query StandardOutputContent --output text || true
+          echo "--- errores ---"
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID" \
+            --query StandardErrorContent --output text || true
+          [ "$STATUS" = "Success" ]
+
+      # El commit esperado sale de la etiqueta (<versión>-<sha corto>), no de github.sha.
+      - name: Smoke test contra la URL pública
+        run: |
+          API="${API_PUBLIC_URL%/}"
+          WEB="${WEB_PUBLIC_URL%/}"
+          SHORT="${IMAGE_TAG##*-}"
+
+          echo "== /health =="
+          curl -fsS --retry 12 --retry-delay 5 --retry-connrefused "$API/health"
+          echo
+
+          echo "== /version =="
+          COMMIT=$(curl -fsS --retry 5 --retry-delay 5 "$API/version" | jq -r .commit)
+          echo "commit desplegado: $COMMIT"
+          echo "commit esperado:   $SHORT..."
+          test "${COMMIT:0:7}" = "$SHORT"
+
+          echo "== frontend =="
+          curl -fsS "$WEB/" | grep -q "<app-root"
+          echo "frontend ok"
+
+      - name: Resumen
+        run: |
+          echo "Rollback a \`$IMAGE_TAG\` completado y verificado." >> "$GITHUB_STEP_SUMMARY"
