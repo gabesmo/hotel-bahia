@@ -50,6 +50,18 @@ cd frontend && npm ci && npm start   # http://localhost:4200
 Usuarios semilla (solo se crean si su contraseña está en `.env`): `admin@hotelbahia.test`,
 `recepcion@hotelbahia.test`, `huesped@hotelbahia.test`.
 
+## Ejecutar con Docker
+
+```bash
+cp backend/.env.example backend/.env   # completa JWT_SECRET y las contraseñas SEED_*
+docker compose up --build
+```
+
+- API: http://localhost:3000/health
+- Web: http://localhost:4200
+
+Para detener todo: `docker compose down` (añade `-v` para borrar también la base de datos local).
+
 ### Pruebas
 
 | Comando (en `backend/`) | Qué hace |
