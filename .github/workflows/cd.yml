@@ -1,0 +1,210 @@
+name: CD
+
+# Despliegue continuo (R4): cada merge a main construye la imagen del backend,
+# la despliega en la EC2 por SSM (OIDC, sin llaves), publica el frontend en
+# S3 + CloudFront y verifica todo con un smoke test contra las URL públicas.
+#
+# No hace nada hasta que exista la variable de repositorio CD_ENABLED=true
+# (Settings > Secrets and variables > Actions > Variables).
+
+on:
+  push:
+    branches: [main]
+
+# Un solo despliegue a la vez; los demás esperan en cola y nunca se cancelan a medias.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/gabesmo/hotel-bahia-api
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+jobs:
+  preflight:
+    if: ${{ vars.CD_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN || vars.AWS_ROLE_ARN }}
+      EC2_INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID || vars.EC2_INSTANCE_ID }}
+      S3_BUCKET: ${{ vars.S3_BUCKET || secrets.S3_BUCKET }}
+      CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID || secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+      API_PUBLIC_URL: ${{ vars.API_PUBLIC_URL || secrets.API_PUBLIC_URL }}
+      WEB_PUBLIC_URL: ${{ vars.WEB_PUBLIC_URL || secrets.WEB_PUBLIC_URL }}
+    steps:
+      - name: Verificar que no falte configuración
+        run: |
+          missing=0
+          for name in AWS_ROLE_ARN EC2_INSTANCE_ID S3_BUCKET CLOUDFRONT_DISTRIBUTION_ID API_PUBLIC_URL WEB_PUBLIC_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta el secreto o variable $name (Settings > Secrets and variables > Actions)"
+              missing=1
+            fi
+          done
+          exit $missing
+
+  build-image:
+    needs: preflight
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calcular versión y etiqueta de la imagen
+        id: meta
+        run: |
+          VERSION=$(jq -r .version backend/package.json)
+          SHORT="${GITHUB_SHA::7}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "image_tag=$VERSION-$SHORT" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Nunca se publica la etiqueta latest.
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            GIT_COMMIT=${{ github.sha }}
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.image_tag }}
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-api:
+    needs: build-image
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      IMAGE_TAG: ${{ needs.build-image.outputs.image_tag }}
+      EC2_INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID || vars.EC2_INSTANCE_ID }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN || vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Ejecuta en la EC2 el script de Miguel (M4): /opt/hotel/deploy.sh <image_tag>
+      - name: Desplegar la imagen en la EC2 (SSM)
+        run: |
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy $IMAGE_TAG" \
+            --parameters "{\"commands\":[\"/opt/hotel/deploy.sh $IMAGE_TAG\"]}" \
+            --query Command.CommandId --output text)
+          echo "Comando SSM: $CMD_ID"
+
+          STATUS=Pending
+          for i in $(seq 1 60); do
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Success|Failed|Cancelled|TimedOut) break ;; esac
+            sleep 5
+          done
+
+          echo "Estado: $STATUS"
+          echo "--- salida ---"
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID" \
+            --query StandardOutputContent --output text || true
+          echo "--- errores ---"
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID" \
+            --query StandardErrorContent --output text || true
+          [ "$STATUS" = "Success" ]
+
+  deploy-web:
+    needs: [build-image, deploy-api]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      VERSION: ${{ needs.build-image.outputs.version }}
+      S3_BUCKET: ${{ vars.S3_BUCKET || secrets.S3_BUCKET }}
+      CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID || secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+      API_PUBLIC_URL: ${{ vars.API_PUBLIC_URL || secrets.API_PUBLIC_URL }}
+      NG_CLI_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build del frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Escribir build-info.json (versión, commit y URL pública de la API)
+        run: |
+          F=frontend/dist/frontend/browser/build-info.json
+          jq -n --arg v "$VERSION" --arg c "$GITHUB_SHA" --arg a "${API_PUBLIC_URL%/}" \
+            '{version: $v, commit: $c, apiUrl: $a}' > "$F"
+          cat "$F"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN || vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Publicar en S3 e invalidar CloudFront
+        run: |
+          aws s3 sync frontend/dist/frontend/browser "s3://$S3_BUCKET" --delete
+          aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" --paths "/*"
+
+  smoke-test:
+    needs: [build-image, deploy-api, deploy-web]
+    runs-on: ubuntu-latest
+    env:
+      API_PUBLIC_URL: ${{ vars.API_PUBLIC_URL || secrets.API_PUBLIC_URL }}
+      WEB_PUBLIC_URL: ${{ vars.WEB_PUBLIC_URL || secrets.WEB_PUBLIC_URL }}
+    steps:
+      - name: Smoke test contra la URL pública
+        run: |
+          API="${API_PUBLIC_URL%/}"
+          WEB="${WEB_PUBLIC_URL%/}"
+
+          echo "== /health =="
+          curl -fsS --retry 12 --retry-delay 5 --retry-connrefused "$API/health"
+          echo
+
+          echo "== /version =="
+          COMMIT=$(curl -fsS --retry 5 --retry-delay 5 "$API/version" | jq -r .commit)
+          echo "commit desplegado: $COMMIT"
+          echo "commit esperado:   $GITHUB_SHA"
+          test "$COMMIT" = "$GITHUB_SHA"
+
+          echo "== frontend =="
+          for i in $(seq 1 12); do
+            if curl -fsS "$WEB/" | grep -q "<app-root"; then
+              echo "frontend ok"
+              exit 0
+            fi
+            echo "el frontend aún no responde ($i/12)"
+            sleep 10
+          done
+          echo "::error::El frontend no devolvió <app-root"
+          exit 1
