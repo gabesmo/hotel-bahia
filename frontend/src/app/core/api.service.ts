@@ -6,6 +6,9 @@ import type {
   Account,
   AvailabilityResult,
   LowStockAlert,
+  OccupancyReport,
+  RevenueReport,
+  StatusReport,
   RoomStockLine,
   SupplyItem,
   SupplyItemInput,
@@ -161,5 +164,18 @@ export class ApiService {
 
   lowStock(): Promise<LowStockAlert[]> {
     return firstValueFrom(this.http.get<LowStockAlert[]>(this.url('/supplies/low-stock')));
+  }
+
+  // --- Panel administrativo (RF-07)
+  occupancyReport(month: string): Promise<OccupancyReport> {
+    return firstValueFrom(this.http.get<OccupancyReport>(this.url('/reports/occupancy'), { params: toParams({ month }) }));
+  }
+
+  revenueReport(year: number): Promise<RevenueReport> {
+    return firstValueFrom(this.http.get<RevenueReport>(this.url('/reports/revenue'), { params: toParams({ year }) }));
+  }
+
+  statusReport(month: string): Promise<StatusReport> {
+    return firstValueFrom(this.http.get<StatusReport>(this.url('/reports/reservations-by-status'), { params: toParams({ month }) }));
   }
 }
