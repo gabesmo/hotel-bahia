@@ -6,12 +6,17 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 ### Added
 - RF-02: disponibilidad por rango de fechas (`GET /availability`, público, con cotización), habitaciones libres y calendario mensual de ocupación para recepción.
 - RF-03: reservas con total calculado (recargo del 20 % en temporada alta), código único `HB-XXXXXX`, consulta de las propias, cancelación sin cargo hasta 48 h antes y avance de estados por recepción.
 - RF-01: el catálogo filtra también por fechas de llegada y salida.
 - RF-09: restricción de exclusión en PostgreSQL contra reservas solapadas y prueba e2e de concurrencia.
 - Frontend: páginas Reservar, Mis reservas y Recepción.
+- Dockerfile multi-etapa del backend (imagen sin privilegios, con HEALTHCHECK y versión y commit inyectados).
+- `compose.yaml` para levantar base de datos, API y frontend con `docker compose up`.
+- Workflows de despliegue continuo (`cd.yml`) y de rollback (`rollback.yml`), desactivados hasta configurar la infraestructura.
 
 ## [0.1.0] - 2026-12-12
 
