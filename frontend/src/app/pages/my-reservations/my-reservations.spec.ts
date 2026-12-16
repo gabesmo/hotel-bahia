@@ -56,7 +56,28 @@ describe('MyReservations', () => {
     expect(text).toContain('Sin cargo hasta');
     expect(text).toContain('Cancelada');
     expect(text).toMatch(/cargo de \$\s?100\.000/);
-    expect(fixture.nativeElement.querySelectorAll('button')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelectorAll('.btn--danger')).toHaveLength(1);
+    expect(text.match(/Descargar cuenta/g)).toHaveLength(2);
+  });
+
+  it('descarga la cuenta en PDF con el token de la sesión', async () => {
+    const fixture = await render([reservation()]);
+    const save = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:cuenta');
+    const button = [...fixture.nativeElement.querySelectorAll('button')].find((b: HTMLButtonElement) => b.textContent?.includes('Descargar')) as HTMLButtonElement;
+    button.click();
+    http.expectOne(`${API}/r1/account/pdf`).flush(new Blob(['%PDF-1.3'], { type: 'application/pdf' }));
+    await settle(fixture);
+    expect(createUrl).toHaveBeenCalled();
+    expect(save).toHaveBeenCalled();
+  });
+
+  it('avisa si la cuenta no se pudo descargar', async () => {
+    const fixture = await render([reservation()]);
+    void fixture.componentInstance.downloadAccount(reservation());
+    http.expectOne(`${API}/r1/account/pdf`).flush(null, { status: 500, statusText: 'Error' });
+    await settle(fixture);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('No se pudo descargar la cuenta');
   });
 
   it('avisa del cargo si ya pasó el plazo gratuito', async () => {

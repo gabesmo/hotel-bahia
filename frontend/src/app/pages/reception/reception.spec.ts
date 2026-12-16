@@ -5,6 +5,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEsCo from '@angular/common/locales/es-CO';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { CalendarData, Room } from '../../core/models';
 import { Reception, buildCalendar } from './reception';
 
@@ -43,7 +44,7 @@ describe('Reception', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [Reception],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'es-CO' }],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'es-CO' }],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -56,11 +57,14 @@ describe('Reception', () => {
     guest: { id: 'g', name: 'Luis', email: 'luis@x.co' },
   };
 
-  async function render() {
+  async function render(lowStock: object[] | "error" = []) {
     const fixture = TestBed.createComponent(Reception);
     fixture.detectChanges();
     http.expectOne((r) => r.url === `${API}/availability/calendar`).flush(data);
     http.expectOne((r) => r.url === `${API}/reservations`).flush([reservation]);
+    const low = http.expectOne(`${API}/supplies/low-stock`);
+    if (lowStock === 'error') low.flush(null, { status: 500, statusText: 'Error' });
+    else low.flush(lowStock);
     await settle(fixture);
     return fixture;
   }
@@ -72,6 +76,17 @@ describe('Reception', () => {
     expect(el.textContent).toContain('HB-BBBBBB');
     expect(el.textContent).toContain('Luis');
     expect(el.textContent).toContain('Confirmar');
+    expect(el.querySelector('a[href="/recepcion/reservas/r2"]')?.textContent).toContain('Cuenta');
+    expect(el.querySelector('.notice')).toBeNull();
+  });
+
+  it('avisa las existencias bajas y no estorba si esa consulta falla', async () => {
+    const alert = { roomId: 'a', roomNumber: '101', itemId: 'i', itemName: 'Toallas', quantity: 1, lowStockThreshold: 2 };
+    const el = (await render([alert, { ...alert, itemId: 'j' }])).nativeElement as HTMLElement;
+    expect(el.querySelector('.notice')?.textContent).toContain('Hay 2 productos con existencias bajas');
+    const failed = (await render('error')).nativeElement as HTMLElement;
+    expect(failed.querySelector('.notice')).toBeNull();
+    expect(failed.textContent).toContain('HB-BBBBBB');
   });
 
   it('cambia de mes', async () => {

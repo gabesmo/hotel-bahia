@@ -3,7 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AppConfigService } from './app-config.service';
 import type {
+  Account,
   AvailabilityResult,
+  LowStockAlert,
+  RoomStockLine,
+  SupplyItem,
+  SupplyItemInput,
   CalendarData,
   CatalogFilters,
   NewReservation,
@@ -110,5 +115,51 @@ export class ApiService {
 
   advanceReservation(id: string, status: ReservationStatus): Promise<Reservation> {
     return firstValueFrom(this.http.patch<Reservation>(this.url(`/reservations/${id}/status`), { status }));
+  }
+
+  getReservation(id: string): Promise<Reservation> {
+    return firstValueFrom(this.http.get<Reservation>(this.url(`/reservations/${id}`)));
+  }
+
+  // --- Recepción (RF-06)
+  changeRoom(id: string, roomId: string, reason?: string): Promise<Reservation> {
+    return firstValueFrom(this.http.post<Reservation>(this.url(`/reservations/${id}/room`), { roomId, reason: reason || undefined }));
+  }
+
+  addCharge(id: string, itemId: string, quantity: number): Promise<Account> {
+    return firstValueFrom(this.http.post<Account>(this.url(`/reservations/${id}/charges`), { itemId, quantity }));
+  }
+
+  account(id: string): Promise<Account> {
+    return firstValueFrom(this.http.get<Account>(this.url(`/reservations/${id}/account`)));
+  }
+
+  accountPdf(id: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(this.url(`/reservations/${id}/account/pdf`), { responseType: 'blob' }));
+  }
+
+  // --- Dotación (RF-05)
+  supplyItems(): Promise<SupplyItem[]> {
+    return firstValueFrom(this.http.get<SupplyItem[]>(this.url('/supplies/items')));
+  }
+
+  createSupplyItem(input: SupplyItemInput): Promise<SupplyItem> {
+    return firstValueFrom(this.http.post<SupplyItem>(this.url('/supplies/items'), input));
+  }
+
+  updateSupplyItem(id: string, changes: Partial<SupplyItemInput>): Promise<SupplyItem> {
+    return firstValueFrom(this.http.patch<SupplyItem>(this.url(`/supplies/items/${id}`), changes));
+  }
+
+  roomStock(roomId: string): Promise<RoomStockLine[]> {
+    return firstValueFrom(this.http.get<RoomStockLine[]>(this.url(`/supplies/rooms/${roomId}`)));
+  }
+
+  setStock(roomId: string, itemId: string, quantity: number): Promise<RoomStockLine[]> {
+    return firstValueFrom(this.http.put<RoomStockLine[]>(this.url(`/supplies/rooms/${roomId}/items/${itemId}`), { quantity }));
+  }
+
+  lowStock(): Promise<LowStockAlert[]> {
+    return firstValueFrom(this.http.get<LowStockAlert[]>(this.url('/supplies/low-stock')));
   }
 }

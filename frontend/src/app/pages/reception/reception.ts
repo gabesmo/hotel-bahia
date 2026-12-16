@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import {
   CANCELLABLE_STATUSES,
@@ -40,13 +41,20 @@ export function buildCalendar(data: CalendarData): { days: string[]; rows: Calen
 /** RF-02 y RF-03 para recepción: calendario mensual de ocupación, reservas y habitaciones libres. */
 @Component({
   selector: 'app-reception',
-  imports: [FormsModule, DatePipe, CurrencyPipe],
+  imports: [FormsModule, DatePipe, CurrencyPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Recepción</h1>
 
     @if (message(); as msg) {
       <p [class]="(msg.kind === 'error' ? 'error' : 'success') + ' flash'" role="status">{{ msg.text }}</p>
+    }
+
+    @if (lowStock() > 0) {
+      <p class="card notice" role="note">
+        Hay {{ lowStock() }} {{ lowStock() === 1 ? 'producto' : 'productos' }} con existencias bajas en las habitaciones.
+        <a routerLink="/dotacion">Ir a Dotación</a>
+      </p>
     }
 
     <!-- ===== Calendario mensual de ocupación (RF-02) ===== -->
@@ -145,6 +153,7 @@ export function buildCalendar(data: CalendarData): { days: string[]; rows: Calen
               <td><span [class]="'pill pill--' + r.status.toLowerCase()">{{ statusLabel[r.status] }}</span></td>
               <td>
                 <div class="actions">
+                  <a class="btn btn--sm" [routerLink]="['/recepcion/reservas', r.id]">Cuenta</a>
                   @if (nextStep[r.status]; as step) {
                     <button type="button" class="btn btn--sm" (click)="advance(r, step.status)" [disabled]="busy()">{{ step.label }}</button>
                   }
@@ -209,12 +218,23 @@ export class Reception implements OnInit {
   readonly freeTo = signal(addDays(this.today, 1));
   readonly freeRooms = signal<Room[] | null>(null);
 
+  readonly lowStock = signal(0);
   readonly busy = signal(false);
   readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   ngOnInit(): void {
     void this.loadCalendar();
     void this.loadReservations();
+    void this.loadLowStock();
+  }
+
+  /** Aviso de existencias bajas (RF-05); si falla no estorba el resto de la pantalla. */
+  async loadLowStock(): Promise<void> {
+    try {
+      this.lowStock.set((await this.api.lowStock()).length);
+    } catch {
+      this.lowStock.set(0);
+    }
   }
 
   setMonth(value: string): void {
