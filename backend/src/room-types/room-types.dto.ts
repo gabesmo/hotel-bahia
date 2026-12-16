@@ -1,6 +1,7 @@
 ﻿import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  Matches,
   IsArray,
   IsInt,
   IsOptional,
@@ -108,5 +109,14 @@ export class ListRoomTypesQuery {
   @IsInt()
   @Min(0)
   maxPrice?: number;
+
+  /** Con checkIn y checkOut, solo tipos con al menos una habitación libre en esas fechas. */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'checkIn debe tener el formato AAAA-MM-DD' })
+  checkIn?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'checkOut debe tener el formato AAAA-MM-DD' })
+  checkOut?: string;
 }
 

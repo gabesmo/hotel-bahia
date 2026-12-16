@@ -10,3 +10,19 @@ export enum RoomStatus {
   CLEANING = 'CLEANING',
   MAINTENANCE = 'MAINTENANCE',
 }
+
+/** RF-03: Pendiente, Confirmada, En curso, Finalizada y Cancelada. */
+export enum ReservationStatus {
+  PENDING = 'PENDING',
+  CONFIRMED = 'CONFIRMED',
+  CHECKED_IN = 'CHECKED_IN',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+}
+
+/** Estados que ocupan la habitación: bloquean otras reservas en las mismas fechas. */
+export const ACTIVE_RESERVATION_STATUSES = [
+  ReservationStatus.PENDING,
+  ReservationStatus.CONFIRMED,
+  ReservationStatus.CHECKED_IN,
+] as const;

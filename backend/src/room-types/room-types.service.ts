@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { rethrowDbError } from '../common/db-errors.js';
+import { validateStay } from '../common/stay.js';
+import { roomIsFreeSql } from '../reservations/availability.service.js';
 import type { CreateRoomTypeDto, ListRoomTypesQuery, UpdateRoomTypeDto } from './room-types.dto.js';
 import { RoomType } from './room-type.entity.js';
 
@@ -17,11 +19,21 @@ export class RoomTypesService {
     ) {
       throw new BadRequestException('minPrice no puede ser mayor que maxPrice');
     }
+    if ((query.checkIn === undefined) !== (query.checkOut === undefined)) {
+      throw new BadRequestException('Para filtrar por fechas indica checkIn y checkOut');
+    }
     const qb = this.repo.createQueryBuilder('t').orderBy('t.pricePerNight', 'ASC').addOrderBy('t.name');
     if (query.guests !== undefined) qb.andWhere('t.capacity >= :guests', { guests: query.guests });
     if (query.type) qb.andWhere('t.name ILIKE :type', { type: `%${escapeLike(query.type)}%` });
     if (query.minPrice !== undefined) qb.andWhere('t.pricePerNight >= :min', { min: query.minPrice });
     if (query.maxPrice !== undefined) qb.andWhere('t.pricePerNight <= :max', { max: query.maxPrice });
+    if (query.checkIn !== undefined && query.checkOut !== undefined) {
+      validateStay(query.checkIn, query.checkOut);
+      qb.andWhere(`EXISTS (SELECT 1 FROM rooms fr WHERE fr.type_id = t.id AND ${roomIsFreeSql('fr')})`, {
+        checkIn: query.checkIn,
+        checkOut: query.checkOut,
+      });
+    }
     return qb.getMany();
   }
 

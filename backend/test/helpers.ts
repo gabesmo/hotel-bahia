@@ -19,12 +19,12 @@ export async function createApp(): Promise<INestApplication> {
 }
 
 export async function resetData(app: INestApplication): Promise<void> {
-  await app.get(DataSource).query('TRUNCATE rooms, room_types, users RESTART IDENTITY CASCADE');
+  await app.get(DataSource).query('TRUNCATE reservations, rooms, room_types, users RESTART IDENTITY CASCADE');
 }
 
 /** Crea un usuario con el rol dado directamente en BD y devuelve su JWT. */
-export async function tokenFor(app: INestApplication, role: Role): Promise<string> {
-  const email = `${role.toLowerCase()}@test.local`;
+export async function tokenFor(app: INestApplication, role: Role, name: string = role.toLowerCase()): Promise<string> {
+  const email = `${name}@test.local`;
   await app
     .get(DataSource)
     .query(
