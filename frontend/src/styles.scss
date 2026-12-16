@@ -124,6 +124,54 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .btn:focus-vi
 .status--cleaning { background: #fff6e0; border-color: #f0dca6; }
 .status--maintenance { background: #fbeced; border-color: #efc9cc; }
 
+/* --- Reservas (RF-02 / RF-03) */
+.quote { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--line); display: grid; gap: 0.35rem; }
+.quote p { margin: 0; }
+.quote .btn { justify-self: start; }
+.summary { max-width: 560px; display: grid; gap: 0.75rem; }
+.summary__list { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0; }
+.summary__list dt { color: var(--muted); }
+.summary__list dd { margin: 0; font-variant-numeric: tabular-nums; }
+.code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: 0.04em; }
+
+.reservation-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+.reservation { margin: 0; }
+.reservation p { margin: 0.35rem 0; }
+.reservation__header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.reservation__header h2 { margin: 0; }
+.reservation__actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+
+.pill { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 999px; white-space: nowrap; }
+.pill--pending { background: #fff6e0; color: #7a5600; }
+.pill--confirmed { background: #e6f0fa; color: #134d80; }
+.pill--checked_in { background: #e7f5ee; color: #17603b; }
+.pill--completed { background: #eceff2; color: #46525c; }
+.pill--cancelled { background: #fbeced; color: var(--danger); }
+
+.calendar { overflow-x: auto; }
+.calendar__table { border-collapse: collapse; font-size: 0.75rem; min-width: 100%; }
+.calendar__table th, .calendar__table td { border: 1px solid var(--line); padding: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.calendar__table thead th { padding: 0.25rem; min-width: 1.75rem; color: var(--muted); font-weight: 600; }
+.calendar__table tbody th, .calendar__table tfoot th { padding: 0.3rem 0.5rem; text-align: left; white-space: nowrap; background: #fff; position: sticky; left: 0; }
+.calendar__table thead th.today { color: #fff; background: var(--sea-700); }
+.calendar__table td.today:not([class*='pill--']) { background: rgb(26 143 191 / 0.08); }
+.cal-cell { height: 1.9rem; }
+.cal-code { display: block; font-size: 0.62rem; font-weight: 600; overflow: hidden; }
+.cal-total { padding: 0.25rem; color: var(--muted); }
+.legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; margin: 0.75rem 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; }
+/* En la grilla los colores van más saturados para que la ocupación se lea de un vistazo. */
+.cal-cell.pill--pending, .swatch.pill--pending { background: #f6d77f; color: #5c4100; }
+.cal-cell.pill--confirmed, .swatch.pill--confirmed { background: #8dbbe6; color: #0d3a63; }
+.cal-cell.pill--checked_in, .swatch.pill--checked_in { background: #86cfa6; color: #0f4a2c; }
+.cal-cell.pill--completed, .swatch.pill--completed { background: #c9d0d6; color: #33404a; }
+.flash {
+  position: sticky; top: 0.5rem; z-index: 5; margin: 0 0 1rem; padding: 0.6rem 0.9rem;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow);
+}
+.range-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+
 @media (max-width: 640px) {
   .row-form, .type-form { grid-template-columns: 1fr; }
   .table { display: block; overflow-x: auto; }

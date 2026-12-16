@@ -24,12 +24,23 @@ frontend/   Angular 22 (standalone, signals, sin zone.js)
 
 | Entrega | Requisito | Estado |
 | --- | --- | --- |
-| 1 | RF-01 catálogo con filtros (huéspedes, tipo, precio) | ✅ (el filtro por fechas llega con RF-02) |
+| 1 | RF-01 catálogo con filtros (fechas, huéspedes, tipo, precio) | ✅ |
 | 1 | RF-04 CRUD de tipos y habitaciones con estado operativo | ✅ |
-| 1 | Pruebas unitarias + e2e, ESLint, cobertura de ramas ≥ 70 % | ✅ backend 84 % ramas |
+| 1 | Pruebas unitarias + e2e, ESLint, cobertura de ramas ≥ 70 % | ✅ backend 87 % ramas |
 | 2 | RF-08 login JWT por rol, migraciones y semilla (3 tipos, 15 habitaciones) | ✅ adelantado |
 | — | `/health`, `/version`, `/metrics`, logs JSON, versión y commit en el frontend | ✅ |
-| 2–3 | RF-02, RF-03, RF-05, RF-06, RF-07, RF-09 | Pendiente |
+| 2 | RF-02 disponibilidad por rango y calendario mensual de ocupación | ✅ |
+| 2 | RF-03 reservas: total con temporada alta, código único, cancelación | ✅ |
+| 3 | RF-09 sin doble reserva bajo concurrencia (prueba e2e con 10 peticiones simultáneas) | ✅ adelantado |
+| 2–3 | RF-05, RF-06, RF-07 | Pendiente |
+
+### Reglas de negocio de las reservas
+
+- **Fechas:** se cuentan noches; la salida debe ser posterior a la llegada, sin fechas pasadas (hora de Colombia), máximo 30 noches y hasta 730 días de anticipación. El día de salida de una reserva puede ser el de llegada de otra.
+- **Temporada alta:** del 15 de diciembre al 15 de enero y del 15 de junio al 31 de julio; cada noche en ese periodo tiene un **recargo del 20 %**. El total queda guardado en la reserva (si luego cambia la tarifa, las reservas hechas no cambian).
+- **Cancelación:** sin cargo hasta **48 horas antes** de la llegada (15:00); después se cobra **la primera noche**. Se pueden cancelar las reservas Pendientes o Confirmadas.
+- **Estados:** Pendiente → Confirmada → En curso (check-in, desde el día de llegada) → Finalizada; o Cancelada. Recepción avanza los estados.
+- **Concurrencia (RF-09):** una restricción de exclusión de PostgreSQL (`btree_gist`) impide que dos reservas activas de la misma habitación se solapen; la API responde **409** a la que llega tarde.
 
 ## Desarrollo local
 

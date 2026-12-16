@@ -2,7 +2,11 @@
   <a class="brand" routerLink="/">Hotel <strong>Bahía</strong></a>
   <nav aria-label="Principal">
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Habitaciones</a>
+    @if (auth.isLoggedIn()) {
+      <a routerLink="/mis-reservas" routerLinkActive="active">Mis reservas</a>
+    }
     @if (auth.isStaff()) {
+      <a routerLink="/recepcion" routerLinkActive="active">Recepción</a>
       <a routerLink="/inventario" routerLinkActive="active">Inventario</a>
     }
   </nav>
