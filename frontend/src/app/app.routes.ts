@@ -35,6 +35,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/supplies/supplies').then((m) => m.Supplies),
   },
   {
+    path: 'panel',
+    title: 'Panel · Hotel Bahía',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
     path: 'inventario',
     title: 'Inventario · Hotel Bahía',
     canActivate: [roleGuard('ADMIN', 'RECEPTIONIST')],

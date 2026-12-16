@@ -10,6 +10,9 @@
       <a routerLink="/dotacion" routerLinkActive="active">Dotación</a>
       <a routerLink="/inventario" routerLinkActive="active">Inventario</a>
     }
+    @if (auth.isAdmin()) {
+      <a routerLink="/panel" routerLinkActive="active">Panel</a>
+    }
   </nav>
   <div class="session">
     @if (auth.user(); as user) {

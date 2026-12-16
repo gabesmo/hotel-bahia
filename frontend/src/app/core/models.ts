@@ -207,6 +207,41 @@ export interface Account {
   issuedAt: string;
 }
 
+// --- Panel administrativo (RF-07)
+export interface OccupancyDay {
+  date: string;
+  occupied: number;
+  rooms: number;
+  rate: number;
+}
+
+export interface OccupancyReport {
+  month: string;
+  rooms: number;
+  days: OccupancyDay[];
+  averageRate: number;
+}
+
+export interface RevenueMonth {
+  month: string;
+  lodging: number;
+  cancellationFees: number;
+  charges: number;
+  total: number;
+}
+
+export interface RevenueReport {
+  year: number;
+  months: RevenueMonth[];
+  total: number;
+}
+
+export interface StatusReport {
+  month: string;
+  total: number;
+  byStatus: { status: ReservationStatus; count: number }[];
+}
+
 /** Fecha de hoy en el hotel (Colombia, UTC−5) como AAAA-MM-DD. */
 export function hotelToday(now: Date = new Date()): string {
   return new Date(now.getTime() - 5 * 3_600_000).toISOString().slice(0, 10);
