@@ -10,8 +10,8 @@ entregada con integración y despliegue continuos.
 | Integrante | Responsabilidad |
 | --- | --- |
 | Gabriel Esteban Burbano Mora | Backend (NestJS) y frontend (Angular) |
-| Miguel | Despliegue en AWS |
-| Rigoberto | Pipelines (CI, releases, CD) |
+| Miguel  Sanclemente| Despliegue en AWS |
+| Rigoberto Ospina | Pipelines (CI, releases, CD) |
 
 ## Estructura
 
