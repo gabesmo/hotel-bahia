@@ -6,6 +6,13 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+### Added
+- Despliegue continuo activo: cada merge a `main` construye la imagen, la despliega en AWS (EC2, S3 y CloudFront) y verifica el resultado con un smoke test.
+- Rollback manual a una versión anterior disponible sobre el mismo despliegue.
+- README con la URL pública, el monitor de disponibilidad y cómo se entrega una versión.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added
