@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal, type OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { saveBlob } from '../../core/download';
 import { CANCELLABLE_STATUSES, RESERVATION_STATUS_LABEL, apiErrorMessage, type Reservation } from '../../core/models';
 
 /** RF-03: el huésped consulta sus reservas y las cancela (sin cargo hasta 48 h antes). */
@@ -39,6 +40,9 @@ import { CANCELLABLE_STATUSES, RESERVATION_STATUS_LABEL, apiErrorMessage, type R
                 <small class="muted">(incluye {{ r.surchargeAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} de temporada alta)</small>
               }
             </p>
+            <div class="reservation__actions">
+              <button type="button" class="btn btn--sm" (click)="downloadAccount(r)" [disabled]="busy()">Descargar cuenta (PDF)</button>
+            </div>
             @if (r.status === 'CANCELLED') {
               <p class="muted">
                 Cancelada el {{ r.cancelledAt | date: 'medium' }} ·
@@ -91,6 +95,17 @@ export class MyReservations implements OnInit {
 
   isFree(r: Reservation, now = Date.now()): boolean {
     return now <= Date.parse(r.freeCancellationUntil);
+  }
+
+  async downloadAccount(r: Reservation): Promise<void> {
+    this.busy.set(true);
+    try {
+      saveBlob(await this.api.accountPdf(r.id), `cuenta-${r.code}.pdf`);
+    } catch (error) {
+      this.message.set({ kind: 'error', text: apiErrorMessage(error, 'No se pudo descargar la cuenta') });
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   async cancel(r: Reservation): Promise<void> {

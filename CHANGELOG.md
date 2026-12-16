@@ -6,6 +6,14 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- RF-06: el check-in exige la habitación disponible y la pasa a ocupada; el check-out la deja en limpieza.
+- RF-06: cambio de habitación con historial y motivo, conservando el precio pactado.
+- RF-06: cuenta de la estadía (hospedaje + consumos) en la API y en PDF, para recepción y para el propio huésped.
+- RF-05: catálogo de dotación y minibar, existencias por habitación, reposición y alertas de existencias bajas.
+- RF-05: los consumos del minibar descuentan existencias y se cargan a la cuenta, sin quedar en negativo bajo concurrencia.
+- Frontend: páginas Estadía (cuenta, minibar y cambio de habitación) y Dotación; aviso de existencias bajas en Recepción y descarga de la cuenta en Mis reservas.
+
 ## [0.3.0] - 2026-12-16
 
 ### Added

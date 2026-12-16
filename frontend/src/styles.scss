@@ -170,6 +170,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .btn:focus-vi
   position: sticky; top: 0.5rem; z-index: 5; margin: 0 0 1rem; padding: 0.6rem 0.9rem;
   background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow);
 }
+.notice { background: #fff6e0; border-color: #f0dca6; padding: 0.75rem 1rem; }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.table tfoot th { font-weight: 500; color: var(--muted); text-transform: none; letter-spacing: 0; font-size: 0.9rem; }
+.table tfoot .total th, .table tfoot .total td { font-weight: 700; color: var(--sea-900); font-size: 1rem; }
+.table tr.low td { background: #fff8f8; }
+.inline-form { display: flex; gap: 0.4rem; align-items: center; }
+.inline-form input { width: 5.5rem; }
+button.chip { border: 0; cursor: pointer; font: inherit; font-size: 0.75rem; }
+.chip--alert { background: #fbeced; color: var(--danger); }
+.chip--alert:hover { background: #f6d9dc; }
 .range-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
 
 @media (max-width: 640px) {

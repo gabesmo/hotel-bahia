@@ -81,3 +81,23 @@ export class UpdateReservationStatusDto {
   })
   status!: ReservationStatus;
 }
+
+export class ChangeRoomDto {
+  @IsUUID('4', { message: 'roomId debe ser un UUID' })
+  roomId!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  reason?: string;
+}
+
+export class AddChargeDto {
+  @IsUUID('4', { message: 'itemId debe ser un UUID' })
+  itemId!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  quantity!: number;
+}

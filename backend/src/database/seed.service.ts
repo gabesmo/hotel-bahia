@@ -3,10 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcryptjs';
 import { Repository } from 'typeorm';
-import { Role, RoomStatus } from '../common/enums.js';
+import { Role, RoomStatus, SupplyKind } from '../common/enums.js';
 import type { Env } from '../config/env.js';
 import { RoomType } from '../room-types/room-type.entity.js';
 import { Room } from '../rooms/room.entity.js';
+import { SupplyItem } from '../supplies/supply-item.entity.js';
 import { User } from '../users/user.entity.js';
 
 const TYPES = [
@@ -42,6 +43,16 @@ const TYPES = [
   },
 ];
 
+/** RF-05: dotación (no se cobra) y minibar (se carga a la cuenta). Precios en pesos. */
+const SUPPLIES = [
+  { name: 'Toallas', kind: SupplyKind.AMENITY, unitPrice: 0, defaultQuantity: 4, lowStockThreshold: 2 },
+  { name: 'Kit de aseo', kind: SupplyKind.AMENITY, unitPrice: 0, defaultQuantity: 2, lowStockThreshold: 1 },
+  { name: 'Agua mineral', kind: SupplyKind.MINIBAR, unitPrice: 6_000, defaultQuantity: 4, lowStockThreshold: 1 },
+  { name: 'Gaseosa', kind: SupplyKind.MINIBAR, unitPrice: 7_000, defaultQuantity: 4, lowStockThreshold: 1 },
+  { name: 'Cerveza', kind: SupplyKind.MINIBAR, unitPrice: 12_000, defaultQuantity: 4, lowStockThreshold: 1 },
+  { name: 'Snack', kind: SupplyKind.MINIBAR, unitPrice: 9_000, defaultQuantity: 3, lowStockThreshold: 1 },
+];
+
 /**
  * Datos semilla idempotentes (RF-08): 3 tipos y 15 habitaciones.
  * Las cuentas de personal solo se crean si SEED_*_PASSWORD está definido en el entorno;
@@ -56,6 +67,7 @@ export class SeedService implements OnApplicationBootstrap {
     @InjectRepository(RoomType) private readonly types: Repository<RoomType>,
     @InjectRepository(Room) private readonly rooms: Repository<Room>,
     @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(SupplyItem) private readonly supplies: Repository<SupplyItem>,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -76,6 +88,16 @@ export class SeedService implements OnApplicationBootstrap {
         );
       }
     }
+    for (const spec of SUPPLIES) {
+      if (!(await this.supplies.existsBy({ name: spec.name }))) await this.supplies.save(this.supplies.create(spec));
+    }
+    // Dota con la cantidad inicial las habitaciones que aún no tienen fila para un producto
+    // (habitaciones o productos nuevos). Nunca pisa existencias que ya se están usando.
+    await this.supplies.query(
+      `INSERT INTO room_supplies (room_id, item_id, quantity)
+       SELECT r.id, i.id, i.default_quantity FROM rooms r CROSS JOIN supply_items i
+       ON CONFLICT (room_id, item_id) DO NOTHING`,
+    );
     await this.seedUser('admin@hotelbahia.test', 'Administrador', Role.ADMIN, 'SEED_ADMIN_PASSWORD');
     await this.seedUser('recepcion@hotelbahia.test', 'Recepción', Role.RECEPTIONIST, 'SEED_RECEPTION_PASSWORD');
     await this.seedUser('huesped@hotelbahia.test', 'Huésped de prueba', Role.GUEST, 'SEED_GUEST_PASSWORD');

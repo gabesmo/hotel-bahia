@@ -8,6 +8,7 @@ import { OpsModule } from './ops/ops.module.js';
 import { ReservationsModule } from './reservations/reservations.module.js';
 import { RoomTypesModule } from './room-types/room-types.module.js';
 import { RoomsModule } from './rooms/rooms.module.js';
+import { SuppliesModule } from './supplies/supplies.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { RoomsModule } from './rooms/rooms.module.js';
     RoomTypesModule,
     RoomsModule,
     ReservationsModule,
+    SuppliesModule,
     OpsModule,
   ],
 })

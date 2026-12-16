@@ -148,6 +148,65 @@ export interface CalendarData {
   reservations: CalendarReservation[];
 }
 
+export type SupplyKind = 'AMENITY' | 'MINIBAR';
+
+export const SUPPLY_KIND_LABEL: Record<SupplyKind, string> = { AMENITY: 'Dotación', MINIBAR: 'Minibar' };
+
+export interface SupplyItem {
+  id: string;
+  name: string;
+  kind: SupplyKind;
+  unitPrice: number;
+  lowStockThreshold: number;
+  defaultQuantity: number;
+}
+
+export type SupplyItemInput = Omit<SupplyItem, 'id'>;
+
+export interface RoomStockLine {
+  itemId: string;
+  name: string;
+  kind: SupplyKind;
+  unitPrice: number;
+  lowStockThreshold: number;
+  quantity: number;
+  low: boolean;
+}
+
+export interface LowStockAlert {
+  roomId: string;
+  roomNumber: string;
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  lowStockThreshold: number;
+}
+
+export interface AccountLine {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+}
+
+export interface AccountRoomChange {
+  fromRoom: string;
+  toRoom: string;
+  reason: string | null;
+  changedAt: string;
+}
+
+/** RF-06: cuenta de la estadía (hospedaje + consumos). */
+export interface Account {
+  reservation: Reservation;
+  lines: AccountLine[];
+  lodgingAmount: number;
+  chargesAmount: number;
+  total: number;
+  roomChanges: AccountRoomChange[];
+  issuedAt: string;
+}
+
 /** Fecha de hoy en el hotel (Colombia, UTC−5) como AAAA-MM-DD. */
 export function hotelToday(now: Date = new Date()): string {
   return new Date(now.getTime() - 5 * 3_600_000).toISOString().slice(0, 10);

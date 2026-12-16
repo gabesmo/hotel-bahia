@@ -33,7 +33,9 @@ frontend/   Angular 22 (standalone, signals, sin zone.js)
 | 2 | RF-02 disponibilidad por rango y calendario mensual de ocupación | ✅ |
 | 2 | RF-03 reservas: total con temporada alta, código único, cancelación | ✅ |
 | 3 | RF-09 sin doble reserva bajo concurrencia (prueba e2e con 10 peticiones simultáneas) | ✅ adelantado |
-| 2–3 | RF-05, RF-06, RF-07 | Pendiente |
+| 3 | RF-05 dotación por habitación, minibar cargado a la cuenta y alerta de existencias bajas | ✅ |
+| 3 | RF-06 check-in, check-out, cambio de habitación y cuenta (hospedaje + consumos) en PDF | ✅ |
+| 3 | RF-07 panel administrativo | Pendiente |
 
 ### Reglas de negocio de las reservas
 
@@ -42,6 +44,14 @@ frontend/   Angular 22 (standalone, signals, sin zone.js)
 - **Cancelación:** sin cargo hasta **48 horas antes** de la llegada (15:00); después se cobra **la primera noche**. Se pueden cancelar las reservas Pendientes o Confirmadas.
 - **Estados:** Pendiente → Confirmada → En curso (check-in, desde el día de llegada) → Finalizada; o Cancelada. Recepción avanza los estados.
 - **Concurrencia (RF-09):** una restricción de exclusión de PostgreSQL (`btree_gist`) impide que dos reservas activas de la misma habitación se solapen; la API responde **409** a la que llega tarde.
+
+### Reglas de negocio de recepción y dotación
+
+- **Check-in:** la habitación debe estar **Disponible** (si está en limpieza, recepción la marca como disponible primero) y pasa a **Ocupada**. El **check-out** la deja **En limpieza**.
+- **Cambio de habitación:** para reservas Pendientes, Confirmadas o En curso. Se **conserva el precio pactado**, la habitación nueva debe admitir a los huéspedes y no estar reservada en esas fechas. Si el huésped ya está alojado, la nueva debe estar Disponible: pasa a Ocupada y la anterior a En limpieza. Cada cambio queda registrado con su motivo.
+- **Dotación:** cada habitación tiene existencias de dotación (toallas, kit de aseo; no se cobran) y de minibar. Al crear un producto o una habitación se dota con la cantidad inicial. Hay alerta cuando las existencias llegan al umbral del producto.
+- **Minibar:** solo durante una estadía En curso. El consumo descuenta las existencias de la habitación actual y se carga a la cuenta con el precio del momento; nunca deja existencias negativas, ni con consumos simultáneos.
+- **Cuenta:** hospedaje (noches × tarifa + recargo) + consumos, descargable en PDF por recepción y por el propio huésped. Si la reserva se canceló, la cuenta solo tiene la penalidad (si la hubo).
 
 ## Desarrollo local
 

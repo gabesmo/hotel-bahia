@@ -24,6 +24,19 @@ const NEXT_STATUS: Partial<Record<ReservationStatus, ReservationStatus>> = {
 
 const CANCELLABLE = [ReservationStatus.PENDING, ReservationStatus.CONFIRMED];
 
+/** Estado en que queda la habitación tras el check-in y el check-out. */
+const ROOM_AFTER: Partial<Record<ReservationStatus, RoomStatus>> = {
+  [ReservationStatus.CHECKED_IN]: RoomStatus.OCCUPIED,
+  [ReservationStatus.COMPLETED]: RoomStatus.CLEANING,
+};
+
+export const ROOM_STATUS_TEXT: Record<RoomStatus, string> = {
+  [RoomStatus.AVAILABLE]: 'disponible',
+  [RoomStatus.OCCUPIED]: 'ocupada',
+  [RoomStatus.CLEANING]: 'en limpieza',
+  [RoomStatus.MAINTENANCE]: 'en mantenimiento',
+};
+
 export function generateCode(): string {
   let code = 'HB-';
   for (let i = 0; i < 6; i++) code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
@@ -165,7 +178,11 @@ export class ReservationsService {
     return this.get(id, user);
   }
 
-  /** Recepción: Pendiente → Confirmada → En curso → Finalizada. */
+  /**
+   * Recepción: Pendiente → Confirmada → En curso (check-in) → Finalizada (check-out).
+   * El check-in exige la habitación Disponible y la pasa a Ocupada; el check-out la deja En limpieza.
+   * Reserva y habitación cambian en la misma transacción.
+   */
   async advance(id: string, user: AuthUser, status: ReservationStatus): Promise<ReservationView> {
     const reservation = await this.get(id, user);
     if (NEXT_STATUS[reservation.status] !== status) {
@@ -174,8 +191,18 @@ export class ReservationsService {
     if (status === ReservationStatus.CHECKED_IN && hotelToday() < reservation.checkIn) {
       throw new ConflictException('El check-in solo se puede hacer desde la fecha de llegada');
     }
-    const result = await this.repo.update({ id, status: reservation.status }, { status });
-    if (!result.affected) throw new ConflictException('La reserva cambió de estado; vuelve a intentarlo');
+    await this.repo.manager.transaction(async (manager) => {
+      if (status === ReservationStatus.CHECKED_IN) {
+        const [room] = await manager.query('SELECT number, status FROM rooms WHERE id = $1 FOR UPDATE', [reservation.roomId]);
+        if (room.status !== RoomStatus.AVAILABLE) {
+          throw new ConflictException(`La habitación ${room.number} está ${ROOM_STATUS_TEXT[room.status as RoomStatus]}; no se puede hacer el check-in`);
+        }
+      }
+      const result = await manager.update(Reservation, { id, status: reservation.status }, { status });
+      if (!result.affected) throw new ConflictException('La reserva cambió de estado; vuelve a intentarlo');
+      const roomStatus = ROOM_AFTER[status];
+      if (roomStatus) await manager.update(Room, { id: reservation.roomId }, { status: roomStatus });
+    });
     return this.get(id, user);
   }
 

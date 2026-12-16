@@ -208,6 +208,12 @@ describe('Hotel Bahía API (e2e)', () => {
       expect(types.body).toHaveLength(3);
       const rooms = await http().get('/rooms').set(auth(admin)).expect(200);
       expect(rooms.body).toHaveLength(15);
+
+      // RF-05: 6 productos y cada habitación dotada con su cantidad inicial.
+      const items = await http().get('/supplies/items').set(auth(admin)).expect(200);
+      expect(items.body).toHaveLength(6);
+      const stock = await http().get(`/supplies/rooms/${rooms.body[0].id}`).set(auth(admin)).expect(200);
+      expect(stock.body.find((s: { name: string }) => s.name === 'Toallas')).toMatchObject({ quantity: 4, low: false });
     });
   });
 });

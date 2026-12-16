@@ -23,6 +23,18 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/reception/reception').then((m) => m.Reception),
   },
   {
+    path: 'recepcion/reservas/:id',
+    title: 'Estadía · Hotel Bahía',
+    canActivate: [roleGuard('ADMIN', 'RECEPTIONIST')],
+    loadComponent: () => import('./pages/stay/stay').then((m) => m.Stay),
+  },
+  {
+    path: 'dotacion',
+    title: 'Dotación · Hotel Bahía',
+    canActivate: [roleGuard('ADMIN', 'RECEPTIONIST')],
+    loadComponent: () => import('./pages/supplies/supplies').then((m) => m.Supplies),
+  },
+  {
     path: 'inventario',
     title: 'Inventario · Hotel Bahía',
     canActivate: [roleGuard('ADMIN', 'RECEPTIONIST')],
