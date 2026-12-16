@@ -7,11 +7,12 @@ entregada con integración y despliegue continuos.
 - **URL pública:** https://dz5tqtywp0f4t.cloudfront.net
 - **API:** https://api-44-210-220-19.sslip.io/health
 - **Monitor de disponibilidad:** https://stats.uptimerobot.com/FusMgjbsUK
-- 
+- **Versión actual:** 1.0.0 (entrega final)
+
 | Integrante | Responsabilidad |
 | --- | --- |
 | Gabriel Esteban Burbano Mora | Backend (NestJS) y frontend (Angular) |
-| Miguel  Sanclemente| Despliegue en AWS |
+| Miguel Sanclemente | Despliegue en AWS |
 | Rigoberto Ospina | Pipelines (CI, releases, CD) |
 
 ## Estructura
@@ -27,7 +28,7 @@ frontend/   Angular 22 (standalone, signals, sin zone.js)
 | --- | --- | --- |
 | 1 | RF-01 catálogo con filtros (fechas, huéspedes, tipo, precio) | ✅ |
 | 1 | RF-04 CRUD de tipos y habitaciones con estado operativo | ✅ |
-| 1 | Pruebas unitarias + e2e, ESLint, cobertura de ramas ≥ 70 % | ✅ backend 87 % ramas |
+| 1 | Pruebas unitarias + e2e, ESLint, cobertura de ramas ≥ 70 % | ✅ backend 88 % ramas |
 | 2 | RF-08 login JWT por rol, migraciones y semilla (3 tipos, 15 habitaciones) | ✅ adelantado |
 | — | `/health`, `/version`, `/metrics`, logs JSON, versión y commit en el frontend | ✅ |
 | 2 | RF-02 disponibilidad por rango y calendario mensual de ocupación | ✅ |
@@ -36,6 +37,8 @@ frontend/   Angular 22 (standalone, signals, sin zone.js)
 | 3 | RF-05 dotación por habitación, minibar cargado a la cuenta y alerta de existencias bajas | ✅ |
 | 3 | RF-06 check-in, check-out, cambio de habitación y cuenta (hospedaje + consumos) en PDF | ✅ |
 | 3 | RF-07 panel administrativo: ocupación diaria, ingresos por mes y reservas por estado | ✅ |
+| 3 | CD a AWS con smoke test y rollback | ✅ |
+| Final | Sistema completo en la URL pública, documentación y versión 1.0.0 | ✅ |
 
 ### Reglas de negocio de las reservas
 

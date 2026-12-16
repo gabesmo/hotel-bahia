@@ -6,6 +6,10 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
+Versión de entrega final: el sistema completo (RF-01 a RF-09) desplegado en la URL pública.
+
 ### Added
 - RF-06: el check-in exige la habitación disponible y la pasa a ocupada; el check-out la deja en limpieza.
 - RF-06: cambio de habitación con historial y motivo, conservando el precio pactado.
