@@ -13,6 +13,8 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 - RF-05: catálogo de dotación y minibar, existencias por habitación, reposición y alertas de existencias bajas.
 - RF-05: los consumos del minibar descuentan existencias y se cargan a la cuenta, sin quedar en negativo bajo concurrencia.
 - Frontend: páginas Estadía (cuenta, minibar y cambio de habitación) y Dotación; aviso de existencias bajas en Recepción y descarga de la cuenta en Mis reservas.
+- RF-07: panel administrativo con ocupación diaria, ingresos por mes (hospedaje, penalidades y consumos) y reservas por estado (`/reports/*`, solo administrador).
+- Frontend: página Panel con indicadores, gráficos accesibles (teclado y tabla de datos) y filtro por mes.
 
 ## [0.3.0] - 2026-12-16
 

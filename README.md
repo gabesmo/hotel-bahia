@@ -35,7 +35,7 @@ frontend/   Angular 22 (standalone, signals, sin zone.js)
 | 3 | RF-09 sin doble reserva bajo concurrencia (prueba e2e con 10 peticiones simultáneas) | ✅ adelantado |
 | 3 | RF-05 dotación por habitación, minibar cargado a la cuenta y alerta de existencias bajas | ✅ |
 | 3 | RF-06 check-in, check-out, cambio de habitación y cuenta (hospedaje + consumos) en PDF | ✅ |
-| 3 | RF-07 panel administrativo | Pendiente |
+| 3 | RF-07 panel administrativo: ocupación diaria, ingresos por mes y reservas por estado | ✅ |
 
 ### Reglas de negocio de las reservas
 
@@ -52,6 +52,15 @@ frontend/   Angular 22 (standalone, signals, sin zone.js)
 - **Dotación:** cada habitación tiene existencias de dotación (toallas, kit de aseo; no se cobran) y de minibar. Al crear un producto o una habitación se dota con la cantidad inicial. Hay alerta cuando las existencias llegan al umbral del producto.
 - **Minibar:** solo durante una estadía En curso. El consumo descuenta las existencias de la habitación actual y se carga a la cuenta con el precio del momento; nunca deja existencias negativas, ni con consumos simultáneos.
 - **Cuenta:** hospedaje (noches × tarifa + recargo) + consumos, descargable en PDF por recepción y por el propio huésped. Si la reserva se canceló, la cuenta solo tiene la penalidad (si la hubo).
+
+### Indicadores del panel administrativo (RF-07)
+
+Solo el administrador ve el panel (`/panel`). Se elige un mes y todo se recalcula para ese mes (los ingresos, para su año).
+
+- **Ocupación diaria:** habitaciones con una reserva confirmada, en curso o finalizada que cubre esa noche, sobre el total de habitaciones. Las pendientes y canceladas no cuentan.
+- **Ingresos por mes:** hospedaje de las reservas confirmadas, en curso o finalizadas (en el mes de llegada), penalidades de cancelación (en el mes en que se canceló) y consumos del minibar (en el mes del consumo), todo en hora de Colombia.
+- **Reservas por estado:** las reservas que llegan en el mes, agrupadas por estado.
+- Cada gráfico tiene su tabla con los mismos datos.
 
 ## Desarrollo local
 
