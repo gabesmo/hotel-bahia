@@ -19,7 +19,7 @@ export async function createApp(): Promise<INestApplication> {
 }
 
 export async function resetData(app: INestApplication): Promise<void> {
-  await app.get(DataSource).query('TRUNCATE reservations, rooms, room_types, users RESTART IDENTITY CASCADE');
+  await app.get(DataSource).query('TRUNCATE reservation_charges, room_changes, room_supplies, supply_items, reservations, rooms, room_types, users RESTART IDENTITY CASCADE');
 }
 
 /** Crea un usuario con el rol dado directamente en BD y devuelve su JWT. */

@@ -26,3 +26,9 @@ export const ACTIVE_RESERVATION_STATUSES = [
   ReservationStatus.CONFIRMED,
   ReservationStatus.CHECKED_IN,
 ] as const;
+
+/** RF-05: dotación de la habitación (no se cobra) y productos del minibar (se cargan a la cuenta). */
+export enum SupplyKind {
+  AMENITY = 'AMENITY',
+  MINIBAR = 'MINIBAR',
+}
