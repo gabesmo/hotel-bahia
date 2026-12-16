@@ -4,9 +4,10 @@ Proyecto final de Desarrollo de Software II (Univalle, sede Tuluá). Aplicación
 habitaciones, consultar disponibilidad, reservar, administrar el inventario y operar la recepción,
 entregada con integración y despliegue continuos.
 
-- **URL pública:** _pendiente (despliegue)_
-- **Monitor de disponibilidad:** _pendiente_
-
+- **URL pública:** https://dz5tqtywp0f4t.cloudfront.net
+- **API:** https://api-44-210-220-19.sslip.io/health
+- **Monitor de disponibilidad:** https://stats.uptimerobot.com/FusMgjbsUK
+- 
 | Integrante | Responsabilidad |
 | --- | --- |
 | Gabriel Esteban Burbano Mora | Backend (NestJS) y frontend (Angular) |
@@ -124,6 +125,16 @@ pipeline debe **sobrescribirlo** en `dist/frontend/browser/build-info.json` al p
 ```
 
 Como es una SPA, el hosting debe redirigir las rutas desconocidas a `index.html`.
+
+## Cómo se entrega una versión
+
+1. Cada cambio va en una rama y entra a `main` por PR, con la aprobación de otro integrante.
+2. Al fusionar, el workflow CD construye la imagen de la API, la publica en GHCR y la despliega en EC2.
+3. El frontend se publica en S3 y se invalida CloudFront.
+4. Una prueba final verifica que la API y la página respondan.
+5. Si algo sale mal, se ejecuta el workflow Rollback con la etiqueta de una versión anterior.
+
+Infraestructura: EC2 (API con Docker y Caddy), RDS PostgreSQL, S3 y CloudFront (frontend), CloudWatch (logs).
 
 ## Uso de IA
 
