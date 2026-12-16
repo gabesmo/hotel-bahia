@@ -59,6 +59,102 @@ export interface CatalogFilters {
   type?: string | null;
   minPrice?: number | null;
   maxPrice?: number | null;
+  checkIn?: string | null;
+  checkOut?: string | null;
+}
+
+export type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED';
+
+export const RESERVATION_STATUS_LABEL: Record<ReservationStatus, string> = {
+  PENDING: 'Pendiente',
+  CONFIRMED: 'Confirmada',
+  CHECKED_IN: 'En curso',
+  COMPLETED: 'Finalizada',
+  CANCELLED: 'Cancelada',
+};
+
+/** Siguiente estado que puede aplicar recepción, con el texto del botón. */
+export const NEXT_RESERVATION_STEP: Partial<Record<ReservationStatus, { status: ReservationStatus; label: string }>> = {
+  PENDING: { status: 'CONFIRMED', label: 'Confirmar' },
+  CONFIRMED: { status: 'CHECKED_IN', label: 'Check-in' },
+  CHECKED_IN: { status: 'COMPLETED', label: 'Check-out' },
+};
+
+export const CANCELLABLE_STATUSES: ReservationStatus[] = ['PENDING', 'CONFIRMED'];
+
+export interface Quote {
+  nights: number;
+  highSeasonNights: number;
+  baseAmount: number;
+  surchargeAmount: number;
+  totalAmount: number;
+}
+
+export interface TypeAvailability extends RoomType {
+  availableRooms: number;
+  quote: Quote;
+}
+
+export interface AvailabilityResult {
+  checkIn: string;
+  checkOut: string;
+  types: TypeAvailability[];
+}
+
+export interface Reservation {
+  id: string;
+  code: string;
+  status: ReservationStatus;
+  checkIn: string;
+  checkOut: string;
+  guests: number;
+  nights: number;
+  pricePerNight: number;
+  baseAmount: number;
+  surchargeAmount: number;
+  totalAmount: number;
+  cancellationFee: number;
+  roomId: string;
+  room?: Room;
+  guest?: { id: string; name: string; email: string };
+  freeCancellationUntil: string;
+  cancelledAt: string | null;
+  createdAt: string;
+}
+
+export interface NewReservation {
+  roomTypeId?: string;
+  roomId?: string;
+  checkIn: string;
+  checkOut: string;
+  guests: number;
+}
+
+export interface CalendarReservation {
+  id: string;
+  code: string;
+  status: ReservationStatus;
+  roomId: string;
+  checkIn: string;
+  checkOut: string;
+  guestName: string;
+}
+
+export interface CalendarData {
+  month: string;
+  from: string;
+  to: string;
+  rooms: Room[];
+  reservations: CalendarReservation[];
+}
+
+/** Fecha de hoy en el hotel (Colombia, UTC−5) como AAAA-MM-DD. */
+export function hotelToday(now: Date = new Date()): string {
+  return new Date(now.getTime() - 5 * 3_600_000).toISOString().slice(0, 10);
+}
+
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 export interface VersionInfo {

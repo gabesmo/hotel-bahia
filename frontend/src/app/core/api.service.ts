@@ -3,7 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AppConfigService } from './app-config.service';
 import type {
+  AvailabilityResult,
+  CalendarData,
   CatalogFilters,
+  NewReservation,
+  Reservation,
+  ReservationStatus,
   Room,
   RoomInput,
   RoomStatus,
@@ -69,5 +74,41 @@ export class ApiService {
 
   deleteRoom(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(this.url(`/rooms/${id}`)));
+  }
+
+  // --- Disponibilidad (RF-02)
+  availability(checkIn: string, checkOut: string, guests?: number | null): Promise<AvailabilityResult> {
+    const params = toParams({ checkIn, checkOut, guests });
+    return firstValueFrom(this.http.get<AvailabilityResult>(this.url('/availability'), { params }));
+  }
+
+  freeRooms(checkIn: string, checkOut: string, roomTypeId?: string): Promise<Room[]> {
+    const params = toParams({ checkIn, checkOut, roomTypeId });
+    return firstValueFrom(this.http.get<Room[]>(this.url('/availability/rooms'), { params }));
+  }
+
+  calendar(month: string): Promise<CalendarData> {
+    return firstValueFrom(this.http.get<CalendarData>(this.url('/availability/calendar'), { params: toParams({ month }) }));
+  }
+
+  // --- Reservas (RF-03)
+  createReservation(input: NewReservation): Promise<Reservation> {
+    return firstValueFrom(this.http.post<Reservation>(this.url('/reservations'), input));
+  }
+
+  myReservations(): Promise<Reservation[]> {
+    return firstValueFrom(this.http.get<Reservation[]>(this.url('/reservations/mine')));
+  }
+
+  listReservations(filters: { status?: ReservationStatus | ''; code?: string; from?: string; to?: string } = {}): Promise<Reservation[]> {
+    return firstValueFrom(this.http.get<Reservation[]>(this.url('/reservations'), { params: toParams(filters) }));
+  }
+
+  cancelReservation(id: string): Promise<Reservation> {
+    return firstValueFrom(this.http.post<Reservation>(this.url(`/reservations/${id}/cancel`), {}));
+  }
+
+  advanceReservation(id: string, status: ReservationStatus): Promise<Reservation> {
+    return firstValueFrom(this.http.patch<Reservation>(this.url(`/reservations/${id}/status`), { status }));
   }
 }

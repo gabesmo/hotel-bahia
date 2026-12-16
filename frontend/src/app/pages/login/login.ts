@@ -82,7 +82,7 @@ export class Login {
           ? await this.auth.login(email, password)
           : await this.auth.register(name.trim(), email, password);
       const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-      const fallback = session.user.role === 'GUEST' ? '/' : '/inventario';
+      const fallback = session.user.role === 'GUEST' ? '/' : '/recepcion';
       // Solo rutas internas: evita redirecciones abiertas a otros dominios.
       const target = returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : fallback;
       await this.router.navigateByUrl(target);
